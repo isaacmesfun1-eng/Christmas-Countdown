@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Christmas Countdown</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+      /* ---------- PAGE BACKGROUND ---------- */
+      body {
+        margin: 0;
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        color: white;
+        font-family: Georgia, serif;
+        background: linear-gradient(to bottom, #0b3d2e, #08261c);
+        overflow: hidden;
+      }
+
+      /* ---------- TITLE ---------- */
+      h1 {
+        font-size: 3rem;
+        margin: 0 0 10px 0;
+        color: #ffd700; /* gold */
+        text-shadow: 0 0 15px rgba(255, 215, 0, 0.6);
+      }
+
+      p {
+        font-size: 1.2rem;
+        margin-bottom: 30px;
+        color: #f2e9e4;
+      }
+
+      /* ---------- COUNTDOWN BOXES ---------- */
+      .countdown {
+        display: flex;
+        gap: 20px;
+        flex-wrap: wrap;
+        justify-content: center;
+      }
+
+      .box {
+        background-color: rgba(200, 16, 46, 0.9); /* Christmas red */
+        border: 3px solid #ffd700;
+        border-radius: 15px;
+        padding: 20px;
+        width: 110px;
+        box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+      }
+
+      .number {
+        font-size: 3rem;
+        font-weight: bold;
+      }
+
+      .label {
+        font-size: 1rem;
+        text-transform: uppercase;
+        letter-spacing: 2px;
+      }
+
+      /* ---------- MUSIC BUTTON ---------- */
+      #musicButton {
+        margin-top: 35px;
+        padding: 14px 30px;
+        font-size: 1.1rem;
+        font-family: Georgia, serif;
+        color: #0b3d2e;
+        background-color: #ffd700;
+        border: none;
+        border-radius: 30px;
+        cursor: pointer;
+        box-shadow: 0 6px 15px rgba(0, 0, 0, 0.4);
+      }
+
+      #musicButton:hover {
+        background-color: #ffe55c;
+      }
+
+      /* ---------- SNOWFLAKES ---------- */
+      .snowflake {
+        position: fixed;
+        top: -20px;
+        color: white;
+        animation-name: fall;
+        animation-timing-function: linear;
+        animation-iteration-count: infinite;
+        pointer-events: none;
+      }
+
+      @keyframes fall {
+        to {
+          transform: translateY(105vh);
+        }
+      }
+    </style>
+  </head>
+
+  <body>
+    <h1 id="title">Countdown to Christmas</h1>
+    <p id="message">Santa is on his way!</p>
+
+    <div class="countdown">
+      <div class="box">
+        <div class="number" id="days">0</div>
+        <div class="label">Days</div>
+      </div>
+      <div class="box">
+        <div class="number" id="hours">0</div>
+        <div class="label">Hours</div>
+      </div>
+      <div class="box">
+        <div class="number" id="minutes">0</div>
+        <div class="label">Minutes</div>
+      </div>
+      <div class="box">
+        <div class="number" id="seconds">0</div>
+        <div class="label">Seconds</div>
+      </div>
+    </div>
+
+    <button id="musicButton" onclick="toggleMusic()">&#127925; Play Music</button>
+
+    <script>
+      // ---------- COUNTDOWN ----------
+      function updateCountdown() {
+        var now = new Date();
+        var year = now.getFullYear();
+
+        // Christmas morning (month 11 = December, because counting starts at 0)
+        var christmas = new Date(year, 11, 25, 0, 0, 0);
+
+        // If Christmas already passed this year, count to next year's
+        if (now > christmas && now.getDate() !== 25) {
+          christmas = new Date(year + 1, 11, 25, 0, 0, 0);
+        }
+
+        // If today IS Christmas, show a happy message
+        if (now.getMonth() === 11 && now.getDate() === 25) {
+          document.getElementById("title").innerHTML = "Merry Christmas!";
+          document.getElementById("message").innerHTML = "Enjoy your day!";
+          document.getElementById("days").innerHTML = 0;
+          document.getElementById("hours").innerHTML = 0;
+          document.getElementById("minutes").innerHTML = 0;
+          document.getElementById("seconds").innerHTML = 0;
+          return;
+        }
+
+        // Difference in milliseconds, then turn it into days, hours, etc.
+        var diff = christmas - now;
+        var days = Math.floor(diff / (1000 * 60 * 60 * 24));
+        var hours = Math.floor((diff / (1000 * 60 * 60)) % 24);
+        var minutes = Math.floor((diff / (1000 * 60)) % 60);
+        var seconds = Math.floor((diff / 1000) % 60);
+
+        document.getElementById("days").innerHTML = days;
+        document.getElementById("hours").innerHTML = hours;
+        document.getElementById("minutes").innerHTML = minutes;
+        document.getElementById("seconds").innerHTML = seconds;
+      }
+
+      updateCountdown();                  // run once right away
+      setInterval(updateCountdown, 1000); // then every 1 second
+
+      // ---------- MUSIC ----------
+      // Browsers only allow sound after you click something,
+      // so the music starts when you press the button.
+      var audioContext = null;
+      var isPlaying = false;
+      var loopTimer = null;
+
+      // The tune: [note frequency, how many beats it lasts]
+      var E = 329.63, F = 349.23, G = 392.0, C = 261.63, D = 293.66;
+      var song = [
+        [E, 1], [E, 1], [E, 2],
+        [E, 1], [E, 1], [E, 2],
+        [E, 1], [G, 1], [C, 1.5], [D, 0.5], [E, 4],
+        [F, 1], [F, 1], [F, 1.5], [F, 0.5],
+        [F, 1], [E, 1], [E, 1], [E, 0.5], [E, 0.5],
+        [E, 1], [D, 1], [D, 1], [E, 1], [D, 2], [G, 2]
+      ];
+      var beatLength = 0.35; // seconds per beat (make smaller for faster music)
+
+      function playSong() {
+        var time = audioContext.currentTime + 0.1;
+
+        for (var i = 0; i < song.length; i++) {
+          var frequency = song[i][0];
+          var length = song[i][1] * beatLength;
+
+          var oscillator = audioContext.createOscillator();
+          var volume = audioContext.createGain();
+
+          oscillator.type = "triangle";   // soft, bell-like sound
+          oscillator.frequency.value = frequency;
+
+          // Start quiet, get louder quickly, then fade out
+          volume.gain.setValueAtTime(0.0001, time);
+          volume.gain.exponentialRampToValueAtTime(0.25, time + 0.02);
+          volume.gain.exponentialRampToValueAtTime(0.0001, time + length * 0.95);
+
+          oscillator.connect(volume);
+          volume.connect(audioContext.destination);
+          oscillator.start(time);
+          oscillator.stop(time + length);
+
+          time = time + length;
+        }
+
+        // When the song ends, play it again (as long as music is on)
+        var totalTime = time - audioContext.currentTime;
+        loopTimer = setTimeout(function () {
+          if (isPlaying) {
+            playSong();
+          }
+        }, totalTime * 1000);
+      }
+
+      function toggleMusic() {
+        var button = document.getElementById("musicButton");
+
+        if (!isPlaying) {
+          if (audioContext === null) {
+            audioContext = new (window.AudioContext || window.webkitAudioContext)();
+          }
+          audioContext.resume();
+          isPlaying = true;
+          button.innerHTML = "&#128263; Stop Music";
+          playSong();
+        } else {
+          isPlaying = false;
+          clearTimeout(loopTimer);
+          audioContext.close();   // stops all sound right away
+          audioContext = null;
+          button.innerHTML = "&#127925; Play Music";
+        }
+      }
+
+      // ---------- SNOWFALL ----------
+      for (var i = 0; i < 40; i++) {
+        var flake = document.createElement("div");
+        flake.className = "snowflake";
+        flake.innerHTML = "&#10052;"; // snowflake symbol
+        flake.style.left = Math.random() * 100 + "vw";
+        flake.style.fontSize = 10 + Math.random() * 20 + "px";
+        flake.style.opacity = 0.4 + Math.random() * 0.6;
+        flake.style.animationDuration = 6 + Math.random() * 8 + "s";
+        flake.style.animationDelay = Math.random() * 8 + "s";
+        document.body.appendChild(flake);
+      }
+    </script>
+  </body>
+</html>
